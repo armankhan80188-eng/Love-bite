@@ -82,6 +82,30 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Figtree,system-u
 
 .done .small{font-size:14px;opacity:.85;margin:-8px 0 16px}.btn.ghost{background:transparent;color:var(--brand);border:2px solid var(--brand);margin-top:10px;display:block;width:100%}.done .btn:not(.ghost){width:100%}
 
+/* restaurant-only section */
+body.staff-mode{padding-bottom:30px}
+.staff{max-width:620px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top,0px)) 16px 30px}
+.s-login{text-align:center;display:flex;flex-direction:column;gap:12px;padding-top:8vh}
+.s-login .brand{font-size:clamp(36px,10vw,48px)}.s-login h2{margin:0;font-family:Fraunces,Georgia,serif;color:var(--brand)}
+.s-login input{height:52px;border:2px solid var(--name);border-radius:14px;padding:0 14px;font:600 17px Figtree,sans-serif;background:#fff;outline:none}
+.s-login input:focus{border-color:var(--brand)}
+.s-err{color:#c0392b;font-weight:700;margin:0;min-height:0}.s-err:empty{display:none}
+.s-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.s-head .brand{font-size:34px}.s-head small{font-weight:700;color:var(--brand)}
+.s-tools{display:flex;gap:8px}.mini{border:2px solid var(--brand);background:transparent;color:var(--brand);border-radius:99px;font:700 13px Figtree,sans-serif;padding:8px 12px;cursor:pointer}
+.staff h3{font-family:Fraunces,Georgia,serif;color:var(--brand);margin:22px 0 10px}
+.ord{background:var(--card);color:var(--cream);border-radius:20px;padding:14px 16px;margin-bottom:12px;box-shadow:0 8px 18px rgba(58,87,34,.25)}
+.ord.fresh{animation:flash 1.2s 3;outline:3px solid var(--name)}
+@keyframes flash{50%{background:#46702b}}
+.o-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.o-table{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:28px;color:var(--name)}
+.o-meta{font-size:13px;opacity:.85}
+.o-name{font-weight:700;margin:2px 0 8px}
+.ord ul{margin:0 0 10px;padding-left:20px}.ord li{margin:2px 0}
+.o-bot{display:flex;justify-content:space-between;align-items:center}.o-bot b{font-size:20px}
+.o-done{border:0;border-radius:99px;background:var(--name);color:#223a12;font:700 15px Figtree,sans-serif;padding:10px 20px;cursor:pointer}
+.ord.finished{opacity:.65;background:#4d6a3a}.empty{opacity:.7;font-style:italic;color:var(--brand)}
+
 </style>
 </head>
 <body>
@@ -128,16 +152,34 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Figtree,system-u
     <svg viewBox="0 0 80 80" class="tick"><circle cx="40" cy="40" r="36"/><path d="M24 41l11 11 21-23"/></svg>
     <h2>Your order is done</h2>
     <p id="doneText"></p>
-    <p class="small">WhatsApp has opened with your order. Press <b>Send</b> there so the kitchen receives it.</p>
-    <button class="btn" id="reopen">Open WhatsApp again</button>
-    <button class="btn ghost" id="again">Order more</button>
+    <p class="small">The restaurant has received your order.</p>
+    <button class="btn" id="again">Order more</button>
   </div>
 </div>
+
+
+<!-- RESTAURANT-ONLY SECTION (open the site with ?restaurant) -->
+<section class="staff" id="staff" hidden>
+  <div class="s-login" id="sLogin">
+    <h1 class="brand">Tandoor Wale</h1>
+    <h2>Restaurant login</h2>
+    <input id="sEmail" type="email" placeholder="Email" autocomplete="username">
+    <input id="sPass" type="password" placeholder="Password" autocomplete="current-password">
+    <button class="btn" id="sGo">Log in</button>
+    <p class="s-err" id="sErr"></p>
+  </div>
+  <div class="s-board" id="sBoard" hidden>
+    <header class="s-head"><div><h1 class="brand">Orders</h1><small id="sCount"></small></div>
+      <div class="s-tools"><button class="mini" id="sTest">🔔 Test sound</button><button class="mini" id="sOut">Log out</button></div></header>
+    <p class="s-err" id="sErr2"></p>
+    <h3>New orders</h3><div id="sNew"></div>
+    <h3>Completed</h3><div id="sDone"></div>
+  </div>
+</section>
 
 <script>
 "use strict";
 /* ---------- settings ---------- */
-const PHONE="916205134200";            // restaurant WhatsApp (91 = India)
 const RADIUS=100, TABLES=20;
 const FIXED={lat:23.681912,lng:86.968922};   // Plus Code MXJ9+QH7, Asansol  (set to null to look up the address instead)
 const ADDRESS=["Tandoor Wale 3.0, Hutton Rd, Pathak Bari, Asansol, West Bengal 713301",
@@ -150,6 +192,8 @@ const SPOT=new URLSearchParams(location.search).has("spot");   // add ?spot=1 wh
 const DEMO=new URLSearchParams(location.search).has("demo");   // add ?demo=1 to skip the 100 m check while testing
 
 const $=id=>document.getElementById(id);
+const STAFF=new URLSearchParams(location.search).has("restaurant");   // restaurant-only view: open the site link with ?restaurant
+if(STAFF){$("gate").hidden=true;document.body.classList.add("staff-mode");}
 const CFG={menu:MENU,tables:TABLES};
 let cart={}, waUrl="";
 
@@ -197,7 +241,7 @@ $("gBtn").onclick=locate;
 
 /* ---------- menu ---------- */
 function enter(d){
-  $("gate").hidden=true;$("app").hidden=false;$("foot").hidden=false;
+  window.__dist=d;$("gate").hidden=true;$("app").hidden=false;$("foot").hidden=false;
   $("near").textContent=d==null?"Demo mode":"📍 You are "+d+" m from the restaurant";
   $("cTable").innerHTML='<option value="">Select</option>'+Array.from({length:TABLES},(_,i)=>`<option>${i+1}</option>`).join("");
   $("menu").innerHTML=MENU.map(m=>`<li class="item" data-id="${m.id}">
@@ -224,31 +268,107 @@ function refresh(){
 $("cName").addEventListener("input",refresh);
 $("cTable").addEventListener("change",refresh);
 
-/* ---------- order → WhatsApp ---------- */
+/* ---------- place order → saved for the restaurant ---------- */
 function flag(el){el.classList.remove("bad");void el.offsetWidth;el.classList.add("bad");el.focus();}
 function say(m){$("err").textContent=m||"";}
-$("place").onclick=()=>{
+$("place").onclick=async()=>{
   say("");
   const name=$("cName").value.trim().slice(0,40),table=$("cTable").value;
   const lines=MENU.filter(m=>cart[m.id]);
   if(!name){flag($("cName"));return say("Please enter your name.");}
   if(!table){flag($("cTable"));return say("Please select your table number.");}
   if(!lines.length)return say("Please add at least one item.");
-  const total=lines.reduce((s,m)=>s+cart[m.id]*m.price,0);
-  const msg="*New Order – Tandoor Wale*\nName: "+name+"\nTable: "+table+"\n\n"+
-    lines.map(m=>cart[m.id]+" x "+m.name+" – ₹"+cart[m.id]*m.price).join("\n")+"\n\n*Total: ₹"+total+"*";
-  waUrl="https://wa.me/"+PHONE+"?text="+encodeURIComponent(msg);
-  if(!window.open(waUrl,"_blank"))location.href=waUrl;      // opens WhatsApp with the order ready to send
-  $("doneText").textContent="Thank you, "+name+". Your order for Table "+table+" is ready.";
-  $("done").hidden=false;
+  const order={name,table:+table,total:lines.reduce((t,m)=>t+cart[m.id]*m.price,0),
+    items:lines.map(m=>({id:m.id,name:m.name,qty:cart[m.id],price:m.price})),distance:window.__dist==null?null:window.__dist};
+  const btn=$("place");btn.disabled=true;btn.textContent="Sending…";
+  try{
+    if(!window.DB)throw new Error("Could not connect. Please check your internet and reload.");
+    await window.DB.saveOrder(order);
+    $("doneText").textContent="Thank you, "+name+". Your order for Table "+table+" has been sent to the restaurant.";
+    $("done").hidden=false;
+  }catch(e){say(e.message||"Could not send the order. Please try again.");}
+  btn.disabled=false;btn.textContent="Place order";
 };
-$("reopen").onclick=()=>{if(waUrl&&!window.open(waUrl,"_blank"))location.href=waUrl;};
 $("again").onclick=()=>{
   cart={};document.querySelectorAll(".item").forEach(li=>{li.classList.remove("has");li.querySelector(".step b").textContent=0});
   $("done").hidden=true;refresh();window.scrollTo({top:0,behavior:"smooth"});
 };
 
-locate();
+if(!STAFF)locate();
+
+</script>
+<script type="module">
+/* Firebase (orders storage + restaurant login). Paste your own config below – see SETUP.md */
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,addDoc,serverTimestamp,query,orderBy,limit,onSnapshot,doc,updateDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const FB={apiKey:"AIzaSyDTY38OL8duESG1EFheUfOYF3rxLhU8NPQ",authDomain:"tandoor-wale-c0e07.firebaseapp.com",projectId:"tandoor-wale-c0e07",appId:"1:585249370110:web:b10c9071b0ead53fe89aaf"};
+const READY=!String(FB.apiKey).startsWith("PASTE");
+const $=id=>document.getElementById(id);
+let db=null,auth=null;
+if(READY){const app=initializeApp(FB);db=getFirestore(app);auth=getAuth(app);}
+
+/* ---------- customer side ---------- */
+window.DB={
+  async saveOrder(o){
+    if(!READY)throw new Error("Online ordering is not set up yet. Please call a waiter.");
+    const send=addDoc(collection(db,"orders"),{name:o.name,table:o.table,items:o.items,total:o.total,
+      distance:o.distance,status:"new",createdAt:serverTimestamp()});
+    const timeout=new Promise((_,no)=>setTimeout(()=>no(new Error("Could not send. Please check your internet and try again.")),15000));
+    try{await Promise.race([send,timeout]);}
+    catch(e){throw new Error(e&&e.code==="permission-denied"?"The restaurant is not accepting orders right now.":(e.message||"Could not send the order."));}
+  }
+};
+
+/* ---------- restaurant-only side (open the site with ?restaurant) ---------- */
+if(new URLSearchParams(location.search).has("restaurant")){
+  $("staff").hidden=false;
+  const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let ac=null,unsub=null,first=true,rows=[];
+  const unlock=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();}catch(e){}
+    try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission();}catch(e){}};
+  const beep=()=>{if(!ac)return;[0,.35,.7].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.value=t?1046:880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,ac.currentTime+t);
+    g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.3);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.3);});};
+  const ago=d=>{if(!d)return"just now";const m=Math.floor((Date.now()-d.getTime())/60000);
+    const t=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});return t+(m<1?" · just now":m<60?" · "+m+" min ago":"");};
+  const card=(r,fresh)=>{const d=r.createdAt&&r.createdAt.toDate?r.createdAt.toDate():null,fin=r.status!=="new";
+    return `<div class="ord${fin?" finished":""}${fresh?" fresh":""}"><div class="o-top"><span class="o-table">Table ${esc(r.table)}</span>
+    <span class="o-meta">#${esc(r.id.slice(-4).toUpperCase())} · ${esc(ago(d))}</span></div>
+    <div class="o-name">${esc(r.name)}</div><ul>${(r.items||[]).map(i=>`<li>${esc(i.qty)} × ${esc(i.name)} <small>(₹${esc(i.price*i.qty)})</small></li>`).join("")}</ul>
+    <div class="o-bot"><b>₹${esc(r.total)}</b>${fin?"<span>✔ Done</span>":`<button class="o-done" data-id="${esc(r.id)}">Mark done</button>`}</div></div>`;};
+  let freshId=null;
+  const render=()=>{const nw=rows.filter(r=>r.status==="new"),dn=rows.filter(r=>r.status!=="new").slice(0,15);
+    $("sNew").innerHTML=nw.map(r=>card(r,r.id===freshId)).join("")||'<p class="empty">No new orders yet.</p>';
+    $("sDone").innerHTML=dn.map(r=>card(r,false)).join("")||'<p class="empty">Nothing completed yet.</p>';
+    $("sCount").textContent=nw.length?nw.length+" new order"+(nw.length>1?"s":""):"All caught up";
+    document.title=(nw.length?"("+nw.length+") ":"")+"Orders – Tandoor Wale";};
+  const alertNew=(o,id)=>{freshId=id;beep();
+    try{if("Notification" in window&&Notification.permission==="granted")
+      new Notification("New order – Table "+o.table,{body:o.name+" · ₹"+o.total});}catch(e){}
+    if(navigator.vibrate)navigator.vibrate([300,150,300]);};
+  $("sGo").onclick=async()=>{unlock();$("sErr").textContent="";
+    if(!READY)return $("sErr").textContent="Firebase is not set up yet. See SETUP.md.";
+    try{await signInWithEmailAndPassword(auth,$("sEmail").value.trim(),$("sPass").value);}
+    catch(e){$("sErr").textContent="Wrong email or password.";}};
+  $("sPass").addEventListener("keydown",e=>{if(e.key==="Enter")$("sGo").click();});
+  $("sTest").onclick=()=>{unlock();setTimeout(beep,50);};
+  $("sOut").onclick=()=>signOut(auth);
+  $("sNew").addEventListener("click",async e=>{const b=e.target.closest(".o-done");if(!b)return;b.disabled=true;
+    try{await updateDoc(doc(db,"orders",b.dataset.id),{status:"done"});}catch(err){$("sErr2").textContent="Could not update. Check your internet.";b.disabled=false;}});
+  if(READY)onAuthStateChanged(auth,u=>{
+    $("sLogin").hidden=!!u;$("sBoard").hidden=!u;
+    if(unsub){unsub();unsub=null;}
+    if(!u)return;first=true;
+    unsub=onSnapshot(query(collection(db,"orders"),orderBy("createdAt","desc"),limit(60)),snap=>{
+      $("sErr2").textContent="";rows=snap.docs.map(d=>({id:d.id,...d.data()}));
+      if(!first)snap.docChanges().forEach(c=>{if(c.type==="added"&&!c.doc.metadata.hasPendingWrites)alertNew(c.doc.data(),c.doc.id);});
+      first=false;render();},
+      err=>{$("sErr2").textContent=err.code==="permission-denied"?"This account is not allowed to see orders. Check the Firestore rules (SETUP.md).":"Could not load orders.";});
+  });
+  setInterval(render,30000);
+}
 
 </script>
 </body>
