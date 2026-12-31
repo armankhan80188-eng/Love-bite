@@ -176,6 +176,14 @@ body.staff-mode{padding-bottom:30px}
 .none{font-weight:700}
 .wc{position:fixed;right:14px;bottom:18px;z-index:15;width:230px;height:66px;border-radius:40px;border:3px solid var(--brand);background:#fff;color:var(--ink);overflow:hidden;display:flex;align-items:center;gap:6px;padding:0 14px 0 6px;font:700 16px/1.15 Figtree,sans-serif;cursor:pointer;box-shadow:0 6px 18px #0004}
 .wc img{width:54px;height:54px;position:relative}.wc span{position:relative;flex:1}
+.wc{width:136px;height:136px;border:0;border-radius:50%;flex-direction:column;justify-content:center;gap:0;padding:8px 10px;text-align:center;font-size:14px;isolation:isolate;
+ background:radial-gradient(circle at 32% 25%,#fff 0 12%,#fffbe0 40%,#d3e89a);
+ box-shadow:inset 0 -9px 14px #3a572255,inset 0 6px 10px #fff,0 8px 0 var(--brand),0 16px 22px #0006;transition:transform .12s,box-shadow .12s}
+.wc:active:not([disabled]){transform:translateY(6px);box-shadow:inset 0 -6px 10px #3a572255,0 2px 0 var(--brand),0 6px 10px #0005}
+.wc:after{content:"";position:absolute;left:18%;top:5%;width:64%;height:30%;border-radius:50%;background:linear-gradient(#fffc,#fff0);pointer-events:none}
+.wc img{width:62px;height:62px}.wc span{flex:none}
+.wc b{display:block;font-size:30px;line-height:1}
+.wc.filling img{width:46px;height:46px}
 .wc[disabled]{cursor:default}
 .liq{position:absolute;left:0;right:0;bottom:0;height:100%;transform:translateY(100%);overflow:hidden;pointer-events:none}
 .liq:before,.liq:after{content:"";position:absolute;left:-75%;top:0;width:250%;aspect-ratio:1;border-radius:43%;background:#afde71;animation:swirl 4s linear infinite}
@@ -184,7 +192,7 @@ body.staff-mode{padding-bottom:30px}
 .wc.calling{animation:ring 1s ease-in-out infinite}
 @keyframes swirl{to{transform:rotate(360deg)}}
 @keyframes rise{from{transform:translateY(100%)}to{transform:translateY(-12px)}}
-@keyframes ring{50%{box-shadow:0 0 0 9px #afde7199}}
+@keyframes ring{50%{box-shadow:inset 0 -9px 14px #3a572255,0 8px 0 var(--brand),0 0 0 12px #afde71aa}}
 .pick{position:fixed;inset:0;z-index:40;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
 .pick-box{background:var(--cream);border-radius:22px;padding:20px;width:100%;max-width:360px;text-align:center}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
@@ -431,17 +439,19 @@ function search(){const q=$("q").value.trim().toLowerCase();let n=0;
 $("q").addEventListener("input",search);
 $("find").addEventListener("submit",e=>{e.preventDefault();view("vMenu");search();$("q").blur();$("menu").scrollIntoView();});
 /* ---------- call waiter ---------- */
-let call=null,cTimer=null,cStop=null;
+let call=null,cTimer=null,cStop=null,cTick=null;
 function wcSet(text,cls){$("wcText").textContent=text;$("wc").className="wc"+(cls?" "+cls:"");$("wc").disabled=!!cls;}
-function wcReset(text){clearTimeout(cTimer);if(cStop)cStop();cStop=null;call=null;try{localStorage.removeItem("tw_call")}catch(e){}wcSet(text||"Call waiter");}
+function wcReset(text){clearTimeout(cTimer);clearInterval(cTick);if(cStop)cStop();cStop=null;call=null;try{localStorage.removeItem("tw_call")}catch(e){}wcSet(text||"Call waiter");}
 function wcFollow(){
   const c=call;
   if(c.acc){const left=60000-(Date.now()-c.acc);if(left<=0)return wcReset();
-    wcSet("Waiter coming. Estimated time 1 min","filling");document.querySelector(".liq").style.animationDelay=-(60000-left)+"ms";
+    wcSet("","filling");clearInterval(cTick);
+    const count=()=>{$("wcText").innerHTML="<b>"+Math.max(0,Math.ceil((60000-(Date.now()-c.acc))/1000))+"s</b>Waiter coming";};
+    count();cTick=setInterval(count,250);document.querySelector(".liq").style.animationDelay=-(60000-left)+"ms";
     clearTimeout(cTimer);cTimer=setTimeout(()=>wcReset(),left);}
-  else{wcSet("Calling waiter for table "+c.table+"…","calling");
+  else{wcSet("Calling… Table "+c.table,"calling");
     cTimer=setTimeout(async()=>{try{await window.DB.missCall(c.id);}catch(e){}
-      if(call===c&&!c.acc)wcReset("No reply. Call waiter again");},Math.max(0,60000-(Date.now()-c.t)));}
+      if(call===c&&!c.acc)wcReset("No reply. Tap again");},Math.max(0,60000-(Date.now()-c.t)));}
   if(!cStop)cStop=window.DB.watchCall(c.id,d=>{if(call!==c||!d)return;
     if(d.status==="done")wcReset();
     else if(d.status==="accepted"&&!c.acc){clearTimeout(cTimer);c.acc=Date.now();wcSave();wcFollow();}});
